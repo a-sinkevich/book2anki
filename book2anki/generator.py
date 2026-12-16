@@ -609,7 +609,7 @@ def _generate_vocab_with_retries(
                 image=definition,
                 source_url=item.get("example", ""),
                 tags=[PASSIVE_TAG if passive else ACTIVE_TAG],
-                taxon=str(item.get("taxon") or "").strip(),
+                wikipedia=str(item.get("wikipedia") or "").strip(),
             ))
         return cards
 
@@ -1083,9 +1083,9 @@ def deduplicate_vocab(cards: list[Card],
                 existing.question = card.question
                 existing.image = card.image
                 word = vocab_word(existing.question)
-            # A chunk that met the word only figuratively has no taxon; one
-            # that met the living thing is enough to show it.
-            existing.taxon = existing.taxon or card.taxon
+            # A chunk that met the word only figuratively has no article; one
+            # that met the thing itself is enough to show it.
+            existing.wikipedia = existing.wikipedia or card.wikipedia
 
             # Collect distinct contexts (by gapped form) on the answer side,
             # excluding the primary context already shown on the card.

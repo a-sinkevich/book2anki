@@ -333,12 +333,16 @@ def test_vocab_prompt_files_derived_words_under_their_verb():
     assert "has a meaning of its own that the verb does not give" in prompt
 
 
-def test_vocab_prompt_names_the_taxon_of_living_things_only():
+def test_vocab_prompt_names_the_article_of_things_worth_a_photo():
     prompt = build_vocab_prompt("Book", "Ch", "text", "C1", "ru")
-    assert "**Taxon**" in prompt
-    assert '"gorse" → "Ulex"' in prompt
-    assert "Empty for every other word, and for a figurative use" in prompt
-    assert '"taxon": "Ulex"' in prompt and '"taxon": ""' in prompt
+    assert "**Wikipedia**" in prompt
+    assert "a concrete thing you could point at, whose look is most of its meaning" in prompt
+    for example in ('"gorse" → "Ulex"', '"hauberk" → "Hauberk"', '"portcullis" → "Portcullis"',
+                    '"withers" → "Withers"', '"Pike (weapon)"'):
+        assert example in prompt
+    assert "actions, qualities, feelings and ideas, people and their roles, colours" in prompt
+    assert "for a figurative use" in prompt
+    assert '"wikipedia": "Ulex"' in prompt and '"wikipedia": ""' in prompt
 
 
 def test_vocab_prompt_labels_the_register_of_passive_words():

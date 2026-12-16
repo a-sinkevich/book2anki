@@ -178,8 +178,8 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--no-pictures", action="store_false", dest="pictures",
-        help="Don't add Wikipedia photos to vocab words that name an animal, "
-             "plant or fungus (added by default with --vocab)",
+        help="Don't add Wikipedia photos to vocab words naming a plant, animal, "
+             "object or landscape feature (added by default with --vocab)",
     )
     parser.add_argument(
         "--flat", "--compact", action="store_true", dest="flat",

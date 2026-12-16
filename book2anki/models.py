@@ -31,8 +31,8 @@ class Card:
     image: str = ""
     tags: list[str] = field(default_factory=list)
     audio: str = ""  # media file name of a vocab word's pronunciation
-    taxon: str = ""  # scientific name, when a vocab word names an animal, plant or fungus
-    picture: str = ""  # media file name of a photo of that taxon
+    wikipedia: str = ""  # article title, when a vocab word names a thing worth a photo
+    picture: str = ""  # media file name of that article's lead photo
 
 
 # Anki cloze deletion: {{c1::answer}} or {{c1::answer::hint}}. Lives here

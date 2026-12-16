@@ -63,7 +63,7 @@ Examples below write `book2anki`; substitute `./book2anki-macos-arm64` or `pytho
 | `--parallel` | Process chapters simultaneously |
 | `--output DIR` | Output directory (default: `<BookTitle>/`) |
 | `--prompt "..."` | Generate from a study request, no source file |
-| `--vocab --level B2` | Vocabulary mode (see below); add `--audio` for pronunciation. Plants and animals get a photo (`--no-pictures` to skip) |
+| `--vocab --level B2` | Vocabulary mode (see below); add `--audio` for pronunciation. Plants, animals and old objects get a photo (`--no-pictures` to skip) |
 | `--practice` | Programming exercise cards (see below) |
 | `--idioms` | Interview drill cards: code idioms typed from memory (see below) |
 | `--model` | See [Models](#models) |
@@ -150,9 +150,11 @@ To get the key — the same one as `--model gpt5.5`, even if the cards themselve
 
 Without a key, words with no recording — most phrases and a lot of jargon — just get no audio. `OPENAI_TTS_VOICE` picks another [voice](https://platform.openai.com/docs/guides/text-to-speech) (default `marin`).
 
-### Pictures of plants and animals
+### Pictures
 
-A word that names an animal, plant or fungus — *gorse*, *bracken*, *raven* — gets a photo, since you often don't know it in your own language either. It sits with the definition: on the back of a recognition card, and on the front of a production card as the cue. The model gives each such word its scientific name, and the photo is the lead image of that species' English Wikipedia article. Words used figuratively (*a shrew of a wife*) get none. Free, no key needed; photos are cached in `~/.cache/book2anki/pictures`. Turn it off with `--no-pictures`.
+A word that names something you could point at gets a photo, since you often don't know it in your own language either: plants and animals (*gorse*, *raven*), old or specialist objects (*halberd*, *hauberk*, *ewer*, *coracle*), parts of buildings and features of the land (*portcullis*, *tor*, *scree*), and parts of an animal's body (*withers*). It sits with the definition: on the back of a recognition card, and on the front of a production card as the cue.
+
+The model gives each such word its English Wikipedia article — the scientific name for a plant or animal, the qualified title for a word with several meanings (*Pike (weapon)*) — and the photo is that article's lead image. Disambiguation pages are skipped, and so are actions, qualities, people, colours and figurative uses (*a shrew of a wife*), where a photo wouldn't show the meaning. Free, no key needed; photos are cached in `~/.cache/book2anki/pictures`. Turn it off with `--no-pictures`.
 
 ## Practice mode
 

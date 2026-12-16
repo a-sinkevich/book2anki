@@ -1,4 +1,5 @@
 import json
+import urllib.parse
 
 from book2anki import pictures
 from book2anki.models import Card
@@ -7,17 +8,21 @@ from book2anki.pictures import attach_pictures, picture_url
 GORSE_URL = "https://upload.wikimedia.org/thumb/d/db/Whin_or_Gorse.JPG/480px-Whin_or_Gorse.JPG?utm=x"
 
 
-def _card(word: str, taxon: str = "") -> Card:
-    return Card(question=word, answer="", chapter_title="Ch", book_title="Book", taxon=taxon)
+def _card(word: str, wikipedia: str = "") -> Card:
+    return Card(question=word, answer="", chapter_title="Ch", book_title="Book", wikipedia=wikipedia)
 
 
-def _api(source: str | None) -> bytes:
-    page = {"title": "Ulex"} | ({"thumbnail": {"source": source}} if source else {})
+def _api(source: str | None, disambiguation: bool = False) -> bytes:
+    page: dict[str, object] = {"title": "Ulex"}
+    if source:
+        page["thumbnail"] = {"source": source}
+    if disambiguation:
+        page["pageprops"] = {"disambiguation": ""}
     return json.dumps({"query": {"pages": {"1": page}}}).encode()
 
 
 class _Web:
-    """Wikipedia's API and file server, answering from a table of taxa."""
+    """Wikipedia's API and file server, answering from a table of article titles."""
 
     def __init__(self, photos: dict[str, str | None]) -> None:
         self.photos = photos
@@ -26,8 +31,8 @@ class _Web:
     def __call__(self, url: str, *args: object, **kwargs: object) -> bytes:
         self.requests.append(url)
         if "api.php" in url:
-            taxon = url.split("titles=")[1].replace("+", " ")
-            return _api(self.photos.get(taxon))
+            title = urllib.parse.unquote_plus(url.split("titles=")[1])
+            return _api(self.photos.get(title))
         return b"photo of " + url.encode()
 
 
@@ -40,13 +45,25 @@ def test_picture_url_asks_for_a_thumbnail_following_redirects(monkeypatch):
     assert "pithumbsize=480" in request
 
 
+def test_a_disambiguation_page_gives_none_even_with_an_image(monkeypatch):
+    monkeypatch.setattr(pictures, "_get", lambda *_: _api(GORSE_URL, disambiguation=True))
+    assert picture_url("Pike") is None
+
+
+def test_the_request_asks_whether_the_page_is_a_disambiguation(monkeypatch):
+    web = _Web({"Pike (weapon)": GORSE_URL})
+    monkeypatch.setattr(pictures, "_get", web)
+    assert picture_url("Pike (weapon)") == GORSE_URL
+    assert "ppprop=disambiguation" in web.requests[0]
+
+
 def test_a_page_without_a_photo_gives_none(monkeypatch):
     monkeypatch.setattr(pictures, "_get", _Web({}))
-    assert picture_url("Nonexistent taxon") is None
+    assert picture_url("Nonexistent page") is None
 
 
 class TestAttachPictures:
-    def test_only_words_with_a_taxon_get_a_photo(self, monkeypatch, tmp_path):
+    def test_only_words_with_an_article_get_a_photo(self, monkeypatch, tmp_path):
         monkeypatch.setattr(pictures, "_get", _Web({"Ulex": GORSE_URL}))
         gorse, traipse = _card("gorse", "Ulex"), _card("to traipse")
         media = attach_pictures([gorse, traipse], log=lambda _: None, cache_dir=tmp_path)
@@ -60,7 +77,7 @@ class TestAttachPictures:
         attach_pictures([gorse], log=lambda _: None, cache_dir=tmp_path)
         assert "ulex" not in gorse.picture.lower() and "gorse" not in gorse.picture.lower()
 
-    def test_one_taxon_is_fetched_once_and_then_from_the_cache(self, monkeypatch, tmp_path):
+    def test_one_article_is_fetched_once_and_then_from_the_cache(self, monkeypatch, tmp_path):
         web = _Web({"Ulex": GORSE_URL})
         monkeypatch.setattr(pictures, "_get", web)
         cards = [_card("gorse", "Ulex"), _card("furze", "ulex")]

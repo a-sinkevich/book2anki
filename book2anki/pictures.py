@@ -1,11 +1,12 @@
-"""Photos for vocab words that name an animal, plant or fungus.
+"""Photos for vocab words that name something you could point at.
 
-A reader meeting "gorse" or "bracken" often doesn't know the plant in their
-own language either, so a translation alone teaches nothing. The model gives
-such words a scientific name, and the card gets the lead photo of that taxon's
-English Wikipedia article. A scientific name finds the right article where a
-common one may land on a disambiguation page ("raven"). Free, no key needed.
-Photos are cached on disk, so re-running a book doesn't fetch them again.
+A reader meeting "gorse", "halberd" or "portcullis" often doesn't know the
+thing in their own language either, so a translation alone teaches nothing.
+The model gives such words the title of their English Wikipedia article — a
+scientific name for a plant or animal, a qualified title like "Pike (weapon)"
+for an object whose name means several things — and the card gets that
+article's lead photo. Free, no key needed. Photos are cached on disk, so
+re-running a book doesn't fetch them again.
 """
 
 import hashlib
@@ -26,18 +27,23 @@ _WIDTH = 480
 _EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp"}
 
 
-def picture_url(taxon: str) -> str | None:
-    """The URL of a thumbnail of the taxon's Wikipedia lead image, if it has one.
+def picture_url(title: str) -> str | None:
+    """The URL of a thumbnail of the article's lead image, if it has one.
 
-    The page-image API returns only freely licensed images, follows redirects
-    ("Corvus corax" → "Common raven"), and gives no image for a missing page.
+    The page-image API returns only freely licensed images and follows
+    redirects ("Corvus corax" → "Common raven"). A missing page has no image.
+    A disambiguation page ("Pike") gets none either: whatever image it has
+    belongs to one of the meanings, not necessarily the book's.
     """
     query = urllib.parse.urlencode({
-        "action": "query", "prop": "pageimages", "piprop": "thumbnail",
-        "pithumbsize": _WIDTH, "redirects": 1, "format": "json", "titles": taxon,
+        "action": "query", "prop": "pageimages|pageprops", "ppprop": "disambiguation",
+        "piprop": "thumbnail", "pithumbsize": _WIDTH, "redirects": 1, "format": "json",
+        "titles": title,
     })
     pages = json.loads(_get(f"{_API}?{query}")).get("query", {}).get("pages", {})
     for page in pages.values():
+        if "disambiguation" in page.get("pageprops", {}):
+            continue
         source = page.get("thumbnail", {}).get("source")
         if source:
             return str(source)
@@ -49,14 +55,14 @@ def _extension(url: str) -> str:
     return suffix if suffix in _EXTENSIONS else ".jpg"
 
 
-def _cache_stem(taxon: str) -> str:
+def _cache_stem(title: str) -> str:
     """A photo's file name without extension.
 
-    A hash rather than the taxon: a production card shows the photo on its
-    front, and a file name like "Ulex.jpg" would give the answer away to
+    A hash rather than the title: a production card shows the photo on its
+    front, and a file name like "Halberd.jpg" would give the answer away to
     anyone who looks at the card's source.
     """
-    key = f"{_WIDTH}\0{taxon.strip().lower()}"
+    key = f"{_WIDTH}\0{title.strip().lower()}"
     return f"book2anki-{hashlib.sha1(key.encode()).hexdigest()[:16]}"
 
 
@@ -71,29 +77,29 @@ def attach_pictures(
     cards: list[Card], log: Callable[[str], None] = print,
     cache_dir: Path = _CACHE_DIR,
 ) -> list[str]:
-    """Give each vocab card with a taxon a photo; return the media file paths.
+    """Give each vocab card with a Wikipedia title a photo; return the media file paths.
 
-    Sets `card.picture` to the photo's file name. A taxon Wikipedia has no
-    photo of, or a failed request, leaves the card without one.
+    Sets `card.picture` to the photo's file name. An article with no photo,
+    a disambiguation page, or a failed request leaves the card without one.
     """
-    # One lookup per taxon, however the model capitalised it on each card.
-    taxa: dict[str, str] = {}
+    # One lookup per article, however the model capitalised it on each card.
+    titles: dict[str, str] = {}
     for card in cards:
-        taxon = card.taxon.strip()
-        if taxon:
-            taxa.setdefault(taxon.lower(), taxon)
-    if not taxa:
+        title = card.wikipedia.strip()
+        if title:
+            titles.setdefault(title.lower(), title)
+    if not titles:
         return []
     cache_dir.mkdir(parents=True, exist_ok=True)
 
-    def fetch(taxon: str) -> tuple[str, str]:
-        """(outcome, path) for one taxon; outcome is "cached", "fetched" or "missing"."""
-        stem = _cache_stem(taxon)
+    def fetch(title: str) -> tuple[str, str]:
+        """(outcome, path) for one article; outcome is "cached", "fetched" or "missing"."""
+        stem = _cache_stem(title)
         hit = _cached(cache_dir, stem)
         if hit:
             return "cached", str(hit)
         try:
-            url = picture_url(taxon)
+            url = picture_url(title)
             if not url:
                 return "missing", ""
             data = _get(url)
@@ -104,14 +110,14 @@ def attach_pictures(
         return "fetched", str(path)
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        results = dict(zip(taxa, pool.map(fetch, taxa.values())))
+        results = dict(zip(titles, pool.map(fetch, titles.values())))
 
     counts = {"fetched": 0, "cached": 0, "missing": 0}
     for outcome, _ in results.values():
         counts[outcome] += 1
     media: list[str] = []
     for card in cards:
-        _, path = results.get(card.taxon.strip().lower(), ("missing", ""))
+        _, path = results.get(card.wikipedia.strip().lower(), ("missing", ""))
         if path:
             card.picture = os.path.basename(path)
             if path not in media:
