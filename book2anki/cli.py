@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from book2anki.audio import attach_audio
+from book2anki.pictures import attach_pictures
 from book2anki.models import Card, Chapter, is_passive
 from book2anki.parser_epub import parse_epub
 from book2anki.parser_pdf import parse_pdf
@@ -174,6 +175,11 @@ def _parse_args() -> argparse.Namespace:
         help="Add pronunciation audio to vocab cards (used with --vocab): OpenAI "
              "speech when OPENAI_API_KEY is set, otherwise real recordings from "
              "Wiktionary where there are any",
+    )
+    parser.add_argument(
+        "--no-pictures", action="store_false", dest="pictures",
+        help="Don't add Wikipedia photos to vocab words that name an animal, "
+             "plant or fungus (added by default with --vocab)",
     )
     parser.add_argument(
         "--flat", "--compact", action="store_true", dest="flat",
@@ -756,6 +762,8 @@ def _run_vocab_mode(
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
 
     media = attach_audio(all_cards, source_lang) if args.audio else []
+    if args.pictures:
+        media += attach_pictures(all_cards)
     package_vocab(all_cards, deck_title, output_path, mode=args.vocab_mode,
                   model_version=model, media_files=media)
 

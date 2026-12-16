@@ -690,6 +690,13 @@ class TestDeduplicateVocab:
     def test_first_person_formula_matches_existing_anki_word(self):
         assert generator._vocab_base("I daresay") == generator._vocab_base("to daresay")
 
+    def test_a_merged_word_keeps_the_taxon_one_chunk_gave_it(self):
+        figurative = _vcard("shrew", "She was a real <b>shrew</b> to him.")
+        literal = _vcard("shrew", "A <b>shrew</b> darted under the leaves.")
+        literal.taxon = "Sorex"
+        [card] = deduplicate_vocab([figurative, literal])
+        assert card.taxon == "Sorex"
+
     def test_different_words_not_merged(self):
         cards = [
             _vcard("affect", "It did not <b>affect</b> the outcome."),
@@ -714,6 +721,13 @@ class TestVocabUsage:
         assert card.tags == [PASSIVE_TAG]
         assert '<div class="register">literary</div>' in card.question
         assert vocab_word(card.question) == "susurrus"
+
+    def test_a_living_thing_carries_its_taxon(self):
+        gorse, traipse = self._parse([
+            {"word": "gorse", "translation": "утёсник", "taxon": " Ulex "},
+            {"word": "to traipse", "translation": "таскаться", "taxon": None},
+        ])
+        assert gorse.taxon == "Ulex" and traipse.taxon == ""
 
     def test_anything_but_passive_is_active(self):
         cards = self._parse([

@@ -333,6 +333,14 @@ def test_vocab_prompt_files_derived_words_under_their_verb():
     assert "has a meaning of its own that the verb does not give" in prompt
 
 
+def test_vocab_prompt_names_the_taxon_of_living_things_only():
+    prompt = build_vocab_prompt("Book", "Ch", "text", "C1", "ru")
+    assert "**Taxon**" in prompt
+    assert '"gorse" → "Ulex"' in prompt
+    assert "Empty for every other word, and for a figurative use" in prompt
+    assert '"taxon": "Ulex"' in prompt and '"taxon": ""' in prompt
+
+
 def test_vocab_prompt_labels_the_register_of_passive_words():
     prompt = build_vocab_prompt("Book", "Ch", "text", "C1", "ru")
     assert "**Register**" in prompt

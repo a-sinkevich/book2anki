@@ -577,3 +577,35 @@ def test_vocab_audio_plays_from_the_word_field_without_changing_the_guid():
         assert "[sound:" not in field    # would play by itself
         assert list(media.values()) == ["book2anki-abc.mp3"]
         assert guids[0] == guids[1]
+
+
+def test_vocab_picture_leads_the_definition_on_both_card_types():
+    """On the back of a recognition card, and on the front of a production card."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        photo = os.path.join(tmpdir, "book2anki-abc.jpg")
+        with open(photo, "wb") as f:
+            f.write(b"jpg")
+        fields = {}
+        for mode in ("recognition", "production"):
+            card = _vocab_card("gorse", [ACTIVE_TAG])
+            card.picture = "book2anki-abc.jpg"
+            out = os.path.join(tmpdir, f"{mode}.apkg")
+            package_vocab([card], "Book C1", out, mode=mode, media_files=[photo])
+            with zipfile.ZipFile(out) as z:
+                assert list(json.loads(z.read("media")).values()) == ["book2anki-abc.jpg"]
+            fields[mode] = _vocab_fields(out)[1]
+
+    img = '<div class="picture"><img src="book2anki-abc.jpg"></div>'
+    assert fields["recognition"][3] == img + 'A definition<div class="etymology">Latin</div>'
+    definition, etymology = fields["production"][4], fields["production"][5]
+    assert definition == img + "A definition"
+    assert etymology == "Latin"
+    assert "{{Definition}}" in VOCAB_PRODUCTION_MODEL.templates[0]["qfmt"]
+    assert "{{Definition}}" not in VOCAB_MODEL.templates[0]["qfmt"]
+
+
+def test_vocab_card_without_a_picture_keeps_its_definition_as_is():
+    with tempfile.TemporaryDirectory() as tmpdir:
+        out = os.path.join(tmpdir, "vocab.apkg")
+        package_vocab([_vocab_card("traipse", [PASSIVE_TAG])], "Book C1", out)
+        assert "picture" not in _vocab_fields(out)[1][3]

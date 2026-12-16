@@ -432,6 +432,14 @@ _VOCAB_CSS = """\
 .card.night_mode .play-button svg path {
     fill: #999;
 }
+.picture {
+    margin: 4px 0 8px;
+}
+.picture img {
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 6px;
+}
 """
 
 
@@ -859,6 +867,21 @@ def _play_button(filename: str) -> str:
     )
 
 
+def _with_picture(definition: str, card: Card) -> str:
+    """The Definition field, led by a photo when the word names a living thing.
+
+    The photo rides in the Definition field for the same reason the clip rides
+    in the Word field: a new field would change note types people have already
+    imported. That field also puts it where it belongs on both cards: on the
+    back of a recognition card, as part of the meaning, and on the front of a
+    production card, as the cue to recall the word from.
+    """
+    if not card.picture:
+        return definition
+    src = html.escape(card.picture)
+    return f'<div class="picture"><img src="{src}"></div>{definition}'
+
+
 def _vocab_recognition_note(
     card: Card, deck_name: str, tag: str, model_version: str,
 ) -> genanki.Note:
@@ -874,7 +897,7 @@ def _vocab_recognition_note(
     if register:
         word = word[:register.start()] + word[register.end():]
         translation += register.group(0)
-    definition = _escape_field(card.image) if card.image else ""
+    definition = _with_picture(_escape_field(card.image) if card.image else "", card)
     example = _escape_field(card.source_url) if card.source_url else ""
     return genanki.Note(
         model=VOCAB_MODEL,
@@ -896,7 +919,7 @@ def _vocab_production_note(
     context_gap = _escape_field(_gap_context(card.example)) if card.example else ""
     translation = _escape_field(card.answer)
     def_text, etym_text = _split_etymology(card.image)
-    definition = _escape_field(def_text) if def_text else ""
+    definition = _with_picture(_escape_field(def_text) if def_text else "", card)
     etymology = _escape_field(etym_text) if etym_text else ""
     example = _escape_field(card.source_url) if card.source_url else ""
     return genanki.Note(
