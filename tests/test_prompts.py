@@ -324,6 +324,15 @@ def test_vocab_prompt_decides_each_words_direction():
     assert '"usage": "passive"' in prompt and '"usage": "active"' in prompt
 
 
+def test_vocab_prompt_files_derived_words_under_their_verb():
+    """"rendering" and "to render" make one card, unless the derivative means something else."""
+    prompt = build_vocab_prompt("Book", "Ch", "text", "C1", "ru")
+    assert "**Derived words belong to their verb**" in prompt
+    assert '"rendering" → "to render"' in prompt
+    assert "One card per verb" in prompt
+    assert "has a meaning of its own that the verb does not give" in prompt
+
+
 def test_vocab_prompt_labels_the_register_of_passive_words():
     prompt = build_vocab_prompt("Book", "Ch", "text", "C1", "ru")
     assert "**Register**" in prompt
