@@ -91,6 +91,31 @@ class TestChapters:
         epub.write_epub(str(path), book)
         return str(path)
 
+    def test_chapters_titled_only_by_a_number_are_kept(self, tmp_path):
+        prose = "<p>" + "The road winds on and on across the plain. " * 40 + "</p>"
+        files = [(f"ch{n}.xhtml", f"<h2>{n}</h2>" + prose) for n in range(1, 13)]
+        path = self._book(tmp_path, files, toc=[
+            ("ch1.xhtml", "Part I 1"),
+            *[(f"ch{n}.xhtml", str(n)) for n in range(2, 13)],
+        ])
+        _, chapters = parse_epub(path)
+        assert [c.title for c in chapters] == ["Part I 1"] + [str(n) for n in range(2, 13)]
+
+    def test_endnote_sections_titled_only_by_a_number_are_skipped(self, tmp_path):
+        prose = "<p>" + "To speak of vocation is to speak of a life. " * 80 + "</p>"
+        notes = "<p>" + "Ibid., p. 12; see also the preface. " * 20 + "</p>"
+        path = self._book(tmp_path, [
+            ("ch1.xhtml", prose), ("ch2.xhtml", prose), ("ch3.xhtml", prose),
+            ("n1.xhtml", notes), ("n2.xhtml", notes),
+        ], toc=[
+            ("ch1.xhtml", "Chapter 1. Vocation"), ("ch2.xhtml", "Chapter 2. Virtues"),
+            ("ch3.xhtml", "Chapter 3. Work"), ("n1.xhtml", "1"), ("n2.xhtml", "2"),
+        ])
+        _, chapters = parse_epub(path)
+        assert [c.title for c in chapters] == [
+            "Chapter 1. Vocation", "Chapter 2. Virtues", "Chapter 3. Work",
+        ]
+
     def test_files_the_toc_leaves_out_are_titled_by_their_heading(self, tmp_path):
         prose = "<p>" + "To speak of vocation is to speak of a life. " * 40 + "</p>"
         path = self._book(tmp_path, [

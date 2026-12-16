@@ -119,16 +119,22 @@ def _is_skip_match(title_lower: str, skip: str) -> bool:
     return bool(re.search(r'\b' + re.escape(skip) + r'\b', title_lower))
 
 
-def should_skip_chapter(title: str, text: str, book_title: str = "") -> bool:
-    """Skip non-content sections like copyright, bibliography, etc."""
+def should_skip_chapter(title: str, text: str, book_title: str = "",
+                        bare_numbers_are_chapters: bool = False) -> bool:
+    """Skip non-content sections like copyright, bibliography, etc.
+
+    A title that is only a number ("12") is an endnote section unless the
+    caller knows the book numbers its chapters that way.
+    """
     title_lower = title.lower().strip()
     if any(_is_skip_match(title_lower, skip) for skip in SKIP_TITLES):
         return True
     if title_lower.startswith("section "):
         return True
-    if title_lower.isdigit():
+    bare_number = title_lower.isdigit()
+    if bare_number and not bare_numbers_are_chapters:
         return True
-    if len(title_lower) <= 2 and not _ROMAN_RE.match(title_lower):
+    if len(title_lower) <= 2 and not bare_number and not _ROMAN_RE.match(title_lower):
         return True
     if len(text) < MIN_CHAPTER_LENGTH and not _is_numbered_title(title):
         return True

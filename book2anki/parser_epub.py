@@ -569,11 +569,18 @@ def _extract_chapters(book: epub.EpubBook, toc_titles: dict[str, str], book_titl
     for i, img in enumerate(all_images):
         img.id = f"book-img-{i + 1}"
 
+    # Sections titled only by a number are usually endnotes, a small part of
+    # the book. When they hold most of its text, they are the chapters.
+    sizes = {t: sum(len(s) for s in chapter_texts[t]) for t in chapter_order}
+    bare = sum(n for t, n in sizes.items() if t.strip().isdigit())
+    bare_numbers_are_chapters = bare * 2 > sum(sizes.values())
+
     chapters = []
     index = 0
     for title in chapter_order:
         combined = "\n\n".join(chapter_texts[title])
-        if should_skip_chapter(title, combined, book_title=book_title):
+        if should_skip_chapter(title, combined, book_title=book_title,
+                               bare_numbers_are_chapters=bare_numbers_are_chapters):
             continue
         combined = _strip_references(combined)
         chapters.append(Chapter(
